@@ -1396,7 +1396,7 @@
     <header>
       <h1>Trickerion</h1>
       <p class="subtitle">Solo Companion — Dahlgaard's Heir</p>
-      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v0.16.45-beta</p>
+      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v0.16.46-beta</p>
       <button class="header-btn header-undo-btn hidden" id="undo-btn">↩ Undo</button>
       <div class="header-buttons hidden" id="header-buttons">
         <button class="header-btn" id="restart-btn">↺ New Game</button>
@@ -10592,6 +10592,20 @@
       
       const markersRemaining = totalMarkers - currentMarker;
       
+      // Check for school prophecies (p07-p10). Moved up front so both the no-Link and
+      // has-Link branches below can use it -- "setting up" a Trick (p07-p10's trigger)
+      // happens on every Theater marker placement, whether or not that placement also
+      // creates a Link. Link status is a separate, unrelated fact about the same placement.
+      // Note: Using lighter text colors for readability on dark backgrounds
+      // Escape uses a lighter gray since #5a5a5a is too dark for text
+      const schoolProphecyMap = {
+        'p07': { school: 'Mechanical', article: 'a', color: 'var(--mechanical)' },
+        'p08': { school: 'Escape', article: 'an', color: '#9a9a9a' },
+        'p09': { school: 'Spiritual', article: 'a', color: 'var(--spiritual)' },
+        'p10': { school: 'Optical', article: 'an', color: 'var(--optical)' }
+      };
+      const activeSchoolProphecy = schoolProphecyMap[gameState.activeProphecy?.id];
+      
       // If no link, simple placement flow
       if (!hasLink) {
         let nextAction;
@@ -10603,6 +10617,23 @@
           buttonText = 'Done — All Markers Placed';
           nextAction = () => showTheaterPlacementComplete(actionPoints, totalMarkers, totalMarkers);
         }
+        
+        // School prophecy question (Bug fix: this was previously only asked in the
+        // has-Link branch below, so a Trick matching an active p07-p10 prophecy never
+        // got its +2 Fame if that particular placement didn't create a Link).
+        const noLinkSchoolProphecyQuestion = activeSchoolProphecy ? `
+          <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+            <p style="margin-bottom: 10px;">Is this ${activeSchoolProphecy.article} <strong style="color: ${activeSchoolProphecy.color};">${activeSchoolProphecy.school}</strong> Trick? (+2 Fame)</p>
+            <div class="option-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="option-card theater-school-nolink-btn selected" data-value="no">
+                <div class="title">No</div>
+              </div>
+              <div class="option-card theater-school-nolink-btn" data-value="yes">
+                <div class="title">Yes</div>
+              </div>
+            </div>
+          </div>
+        ` : '';
         
         setActionContent(
           `Turn ${gameState.currentTurn} — Theater (Marker ${currentMarker} of ${totalMarkers})`,
@@ -10621,11 +10652,31 @@
              ? exceptionBox("Limit 1 of each Trick per card — UNLESS this Trick has the Academy 'Double Marker' ability, in which case up to 2 of its markers may go on this card.")
              : exceptionBox("Limit 1 of each Trick per card — the Heir cannot place two copies of the same Trick on one Performance card.")}
            
+           ${noLinkSchoolProphecyQuestion}
+           
            <p style="margin-top: 15px; color: var(--text-secondary);">${markersRemaining > 0 ? `${markersRemaining} marker(s) remaining to place.` : 'This is the last marker.'}</p>`,
           [
-            { text: buttonText, action: nextAction }
+            { text: buttonText, action: () => {
+              const schoolCard = $('.theater-school-nolink-btn[data-value="yes"].selected');
+              if (activeSchoolProphecy && schoolCard) {
+                gameState.heir.fame += 2;
+                updateGameDisplay();
+              }
+              nextAction();
+            } }
           ]
         );
+        
+        if (activeSchoolProphecy) {
+          setTimeout(() => {
+            $$('.theater-school-nolink-btn').forEach(card => {
+              card.addEventListener('click', () => {
+                $$('.theater-school-nolink-btn').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+              });
+            });
+          }, 0);
+        }
         return;
       }
       
@@ -10638,17 +10689,6 @@
       const isLumenia = gameState.heirMagician?.id === 'lumenia';
       const isExtraShard = gameState.activeProphecy?.id === 'p19';
       const isShardsGiveFame = gameState.activeProphecy?.id === 'p20';
-      
-      // Check for school prophecies (p07-p10)
-      // Note: Using lighter text colors for readability on dark backgrounds
-      // Escape uses a lighter gray since #5a5a5a is too dark for text
-      const schoolProphecyMap = {
-        'p07': { school: 'Mechanical', article: 'a', color: 'var(--mechanical)' },
-        'p08': { school: 'Escape', article: 'an', color: '#9a9a9a' },
-        'p09': { school: 'Spiritual', article: 'a', color: 'var(--spiritual)' },
-        'p10': { school: 'Optical', article: 'an', color: 'var(--optical)' }
-      };
-      const activeSchoolProphecy = schoolProphecyMap[gameState.activeProphecy?.id];
       
       // Get prophecy reminder for Heir theater action (only shows "affects both" prophecies)
       const prophecyReminder = getHeirProphecyReminderHtml('heir-theater-markers');
