@@ -1396,7 +1396,7 @@
     <header>
       <h1>Trickerion</h1>
       <p class="subtitle">Solo Companion — Dahlgaard's Heir</p>
-      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v0.16.46-beta</p>
+      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v0.16.49-beta</p>
       <button class="header-btn header-undo-btn hidden" id="undo-btn">↩ Undo</button>
       <div class="header-buttons hidden" id="header-buttons">
         <button class="header-btn" id="restart-btn">↺ New Game</button>
@@ -6848,6 +6848,7 @@
         'heir-darkalley': ['p01', 'p25'],                 // Apprentice AP, 1 Base AP
         'heir-theater-nonmagician': ['p01', 'p07', 'p08', 'p09', 'p10', 'p19', 'p20', 'p25'],  // AP selection: Apprentice AP, Fame for trick schools, Shard bonuses, 1 Base AP
         'heir-theater-markers': ['p07', 'p08', 'p09', 'p10', 'p19', 'p20'],  // Marker placement: Fame for trick schools, Shard bonuses (no AP prophecies)
+        'heir-theater-markers-nolink': ['p07', 'p08', 'p09', 'p10'],  // No-Link marker placement: Fame for trick schools ONLY (no Shards possible without a Link)
         'heir-performance': ['p14', 'p16', 'p19', 'p20', 'p33'],  // Double performer bonus, Coins as Fame, Shard bonuses, Protégé Backstage (p36/p37 only on enchantment screens)
         'heir-academy': ['p01', 'p25', 'p28', 'p29', 'p32'],  // AP selection: Apprentice AP, 1 Base AP, plus academy prophecies
         'heir-academy-renovate': ['p28'],                 // Renovate: Fame Bonus only
@@ -10605,6 +10606,7 @@
         'p10': { school: 'Optical', article: 'an', color: 'var(--optical)' }
       };
       const activeSchoolProphecy = schoolProphecyMap[gameState.activeProphecy?.id];
+      const currentFame = gameState.heir.fame;
       
       // If no link, simple placement flow
       if (!hasLink) {
@@ -10617,6 +10619,11 @@
           buttonText = 'Done — All Markers Placed';
           nextAction = () => showTheaterPlacementComplete(actionPoints, totalMarkers, totalMarkers);
         }
+        
+        // Reminder banner for the active prophecy, if it's one of p07-p10 (school Fame).
+        // Deliberately a narrower context than the has-Link branch's 'heir-theater-markers'
+        // (which also includes p19/p20) since Shards can't be received without a Link.
+        const noLinkProphecyReminder = getHeirProphecyReminderHtml('heir-theater-markers-nolink');
         
         // School prophecy question (Bug fix: this was previously only asked in the
         // has-Link branch below, so a Trick matching an active p07-p10 prophecy never
@@ -10652,7 +10659,11 @@
              ? exceptionBox("Limit 1 of each Trick per card — UNLESS this Trick has the Academy 'Double Marker' ability, in which case up to 2 of its markers may go on this card.")
              : exceptionBox("Limit 1 of each Trick per card — the Heir cannot place two copies of the same Trick on one Performance card.")}
            
+           ${noLinkProphecyReminder}
+           
            ${noLinkSchoolProphecyQuestion}
+           
+           ${activeSchoolProphecy ? `<div id="theater-nolink-board-action"></div>` : ''}
            
            <p style="margin-top: 15px; color: var(--text-secondary);">${markersRemaining > 0 ? `${markersRemaining} marker(s) remaining to place.` : 'This is the last marker.'}</p>`,
           [
@@ -10673,6 +10684,15 @@
               card.addEventListener('click', () => {
                 $$('.theater-school-nolink-btn').forEach(c => c.classList.remove('selected'));
                 card.classList.add('selected');
+                
+                // Board action reminder only appears once "Yes" is selected -- there's
+                // no automatic Fame gain to report otherwise (no Link means no base
+                // Fame/Links/Shards yield at all, unlike the has-Link branch).
+                const boardActionEl = $('#theater-nolink-board-action');
+                if (boardActionEl) {
+                  const isYes = card.dataset.value === 'yes';
+                  boardActionEl.innerHTML = isYes ? boardAction(`Update Heir's Fame (${currentFame}★ → ${currentFame + 2}★)`) : '';
+                }
               });
             });
           }, 0);
@@ -10682,7 +10702,6 @@
       
       // Has link - need to collect level, links, and shards info
       const isPlayerLink = priorityType === 'player';
-      const currentFame = gameState.heir.fame;
       const currentShards = gameState.heir.shards;
       
       // Check for special abilities and prophecies
