@@ -1396,7 +1396,7 @@
     <header>
       <h1>Trickerion</h1>
       <p class="subtitle">Solo Companion — Dahlgaard's Heir</p>
-      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v1.0</p>
+      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v1.1</p>
       <button class="header-btn header-undo-btn hidden" id="undo-btn">↩ Undo</button>
       <div class="header-buttons hidden" id="header-buttons">
         <button class="header-btn" id="restart-btn">↺ New Game</button>
@@ -17263,7 +17263,7 @@
          <div style="background: var(--info-bg); border-left: 3px solid var(--info); padding: 12px 15px; margin: 8px 0 15px 0; border-radius: 0 4px 4px 0;">
            <p style="margin-bottom: 10px; color: var(--text-primary);">Add these bonuses to your Fame tracker:</p>
            <ul style="margin: 0 0 0 20px; color: var(--text-primary);">
-             <li style="margin-bottom: 6px;"><strong>Shards:</strong> 1 Fame per Shard (max 20 Fame)</li>
+             <li style="margin-bottom: 6px;"><strong>Shards:</strong> ${gameState.expansions.dawn ? '2 Fame per every 3 Shards, rounded up (max 20 Fame) <span style="color: var(--amber);">(Dawn of Technology)</span>' : '1 Fame per Shard (max 20 Fame)'}</li>
              <li style="margin-bottom: 6px;"><strong>Coins:</strong> 1 Fame per 3 leftover Coins (max 20 Fame)</li>
              <li style="margin-bottom: 6px;"><strong>SA Cards:</strong> 2 Fame per Special Assignment card in hand (max 20 Fame)</li>
              <li style="margin-bottom: 0;"><strong>Level 3 Tricks:</strong> Check conditions on your Level 3 Tricks — if met, score the bonus shown (max 20 Fame each)</li>
