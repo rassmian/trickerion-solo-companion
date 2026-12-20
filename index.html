@@ -1396,7 +1396,7 @@
     <header>
       <h1>Trickerion</h1>
       <p class="subtitle">Solo Companion — Dahlgaard's Heir</p>
-      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v1.1</p>
+      <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 5px;">v1.2</p>
       <button class="header-btn header-undo-btn hidden" id="undo-btn">↩ Undo</button>
       <div class="header-buttons hidden" id="header-buttons">
         <button class="header-btn" id="restart-btn">↺ New Game</button>
@@ -10324,7 +10324,8 @@
       setActionContent(
         `Turn ${gameState.currentTurn} — Theater`,
         `<p>The Heir is placing a Character at the Theater.</p>
-         <p style="margin-top: 15px;"><strong>Which character is being placed?</strong></p>`,
+         <p style="margin-top: 15px;"><strong>Which character is being placed?</strong></p>
+         ${exceptionBox("At the Theater, the Heir's Magician is always placed <strong>last</strong> (unlike other Locations, which resolve strictly left to right). If the Heir also has non-Magician Characters to place here, place those first.", 'PLACEMENT ORDER')}`,
         [
           { text: 'Magician', action: () => showTheaterMagician() },
           { text: 'Non-Magician (Specialist/Apprentice)', action: () => showTheaterNonMagicianPreCheck() },
